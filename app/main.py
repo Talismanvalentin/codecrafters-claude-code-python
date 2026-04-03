@@ -91,7 +91,7 @@ def main():
             break
 
         # 🔧 Ejecutar tools
-       for tool_call in message.tool_calls:
+    for tool_call in message.tool_calls:
     try:
         args_dict = json.loads(tool_call.function.arguments)
     except:
