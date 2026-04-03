@@ -25,45 +25,45 @@ def main():
 
     # 🛠️ Tools
     tools = [
-    {
-        "type": "function",
-        "function": {
-            "name": "Read",
-            "description": "Read and return the contents of a file",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "file_path": {
-                        "type": "string",
-                        "description": "The path to the file to read",
-                    }
+        {
+            "type": "function",
+            "function": {
+                "name": "Read",
+                "description": "Read and return the contents of a file",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path to the file to read",
+                        }
+                    },
+                    "required": ["file_path"],
                 },
-                "required": ["file_path"],
             },
         },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "Write",
-            "description": "Write content to a file",
-            "parameters": {
-                "type": "object",
-                "required": ["file_path", "content"],
-                "properties": {
-                    "file_path": {
-                        "type": "string",
-                        "description": "The path of the file to write to"
-                    },
-                    "content": {
-                        "type": "string",
-                        "description": "The content to write to the file"
+        {
+            "type": "function",
+            "function": {
+                "name": "Write",
+                "description": "Write content to a file",
+                "parameters": {
+                    "type": "object",
+                    "required": ["file_path", "content"],
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path of the file to write to"
+                        },
+                        "content": {
+                            "type": "string",
+                            "description": "The content to write to the file"
+                        }
                     }
                 }
             }
         }
-    }
-]
+    ]
 
     print("Logs from your program will appear here!", file=sys.stderr)
 
@@ -90,44 +90,43 @@ def main():
                 print(message.content)
             break
 
-    # 🔧 Ejecutar tools
-    for tool_call in message.tool_calls:
-    try:
-        args_dict = json.loads(tool_call.function.arguments)
-    except:
-        continue
+        # 🔧 Ejecutar tools (🔥 AHORA DENTRO DEL WHILE)
+        for tool_call in message.tool_calls:
+            try:
+                args_dict = json.loads(tool_call.function.arguments)
+            except:
+                continue
 
-    # 🔵 READ
-    if tool_call.function.name == "Read":
-        file_path = args_dict.get("file_path")
+            # 🔵 READ
+            if tool_call.function.name == "Read":
+                file_path = args_dict.get("file_path")
 
-        try:
-            with open(file_path, "r") as f:
-                result = f.read()
-        except:
-            result = "Error reading file"
+                try:
+                    with open(file_path, "r") as f:
+                        result = f.read()
+                except:
+                    result = "Error reading file"
 
-    # 🔴 WRITE (AGREGAR ESTO)
-    elif tool_call.function.name == "Write":
-        file_path = args_dict.get("file_path")
-        content = args_dict.get("content")
+            # 🔴 WRITE
+            elif tool_call.function.name == "Write":
+                file_path = args_dict.get("file_path")
+                content = args_dict.get("content")
 
-        try:
-            with open(file_path, "w") as f:  # ⚠️ IMPORTANTE
-                f.write(content)
+                try:
+                    with open(file_path, "w") as f:
+                        f.write(content)
 
-            result = "File written successfully"
-        except:
-            result = "Error writing file"
+                    result = "File written successfully"
+                except:
+                    result = "Error writing file"
 
-    # 🔁 devolver resultado al LLM
-    messages.append({
-        "role": "tool",
-        "tool_call_id": tool_call.id,
-        "content": result
-    })
+            # 🔁 devolver resultado al LLM
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tool_call.id,
+                "content": result
+            })
 
 
 if __name__ == "__main__":
     main()
-
