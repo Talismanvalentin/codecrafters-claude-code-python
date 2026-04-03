@@ -90,7 +90,7 @@ def main():
                 print(message.content)
             break
 
-        # 🔧 Ejecutar tools
+    # 🔧 Ejecutar tools
     for tool_call in message.tool_calls:
     try:
         args_dict = json.loads(tool_call.function.arguments)
