@@ -31,6 +31,23 @@ def main():
     
     print(chat.choices[0].message.content)
 
+tools=[
+    {
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "Reads a file",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "file_path": {"type": "string"}
+                },
+                "required": ["file_path"],
+            },
+        },
+    }
+]
+
 
 if __name__ == "__main__":
     main()
