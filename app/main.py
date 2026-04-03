@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -22,40 +23,51 @@ def main():
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
         tools=[
-    {
-        "type": "function",
-        "function": {
-            "name": "Read",
-            "description": "Read and return the contents of a file",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "file_path": {
-                        "type": "string",
-                        "description": "The path to the file to read",
-                    }
+            {
+                "type": "function",
+                "function": {
+                    "name": "Read",
+                    "description": "Read and return the contents of a file",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {
+                                "type": "string",
+                                "description": "The path to the file to read",
+                            }
+                        },
+                        "required": ["file_path"],
+                    },
                 },
-                "required": ["file_path"],
-            },
-        },
-    }
-],
-)
-
-
-
-
-
+            }
+        ],
+    )
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
-    
-    print(chat.choices[0].message.content)
 
+    message = chat.choices[0].message
 
+    # Si hay tool_calls → ejecutar tool
+    if message.tool_calls:
+        tool_call = message.tool_calls[0]
+
+        function_name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments)
+
+        if function_name == "Read":
+            file_path = arguments["file_path"]
+
+            with open(file_path, "r") as f:
+                content = f.read()
+
+            print(content)
+
+    # Si NO hay tool_calls → comportamiento normal
+    else:
+        print(message.content)
 
 
 if __name__ == "__main__":
