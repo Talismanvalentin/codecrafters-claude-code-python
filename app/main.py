@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import sys
+import subprocess  # 🔥 necesario para Bash
 
 from openai import OpenAI
 
@@ -20,11 +21,12 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    # 🧠 Historial
+    # 🧠 Historial de conversación
     messages = [{"role": "user", "content": args.p}]
 
-    # 🛠️ Tools
+    # 🛠️ Tools disponibles para el LLM
     tools = [
+        # 🔵 READ
         {
             "type": "function",
             "function": {
@@ -42,6 +44,7 @@ def main():
                 },
             },
         },
+        # 🔴 WRITE
         {
             "type": "function",
             "function": {
@@ -62,6 +65,24 @@ def main():
                     }
                 }
             }
+        },
+        # 🟢 BASH (NUEVO)
+        {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                    "type": "object",
+                    "required": ["command"],
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The command to execute"
+                        }
+                    }
+                }
+            }
         }
     ]
 
@@ -77,20 +98,20 @@ def main():
 
         message = chat.choices[0].message
 
-        # 🧠 Guardar respuesta del modelo
+        # 🧠 guardar respuesta del modelo
         messages.append({
             "role": "assistant",
             "content": message.content,
             "tool_calls": message.tool_calls
         })
 
-        # 🛑 Si no hay tool_calls → respuesta final
+        # 🛑 salida final (sin tools)
         if not message.tool_calls:
             if message.content:
                 print(message.content)
             break
 
-        # 🔧 Ejecutar tools (🔥 AHORA DENTRO DEL WHILE)
+        # 🔧 ejecutar tools
         for tool_call in message.tool_calls:
             try:
                 args_dict = json.loads(tool_call.function.arguments)
@@ -115,10 +136,29 @@ def main():
                 try:
                     with open(file_path, "w") as f:
                         f.write(content)
-
                     result = "File written successfully"
                 except:
                     result = "Error writing file"
+
+            # 🟢 BASH
+            elif tool_call.function.name == "Bash":
+                command = args_dict.get("command")
+
+                try:
+                    process = subprocess.run(
+                        command,
+                        shell=True,              # permite comandos complejos
+                        capture_output=True,     # captura stdout/stderr
+                        text=True
+                    )
+
+                    output = process.stdout + process.stderr
+
+                    # si no hay output visible
+                    result = output if output.strip() else "Command executed"
+
+                except Exception as e:
+                    result = str(e)
 
             # 🔁 devolver resultado al LLM
             messages.append({
